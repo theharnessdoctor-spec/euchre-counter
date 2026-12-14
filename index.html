@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Eucher Counter</title>
+    <style>
+      button, input { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --felt: #14532d;
+        --felt-deep: #0c3a20;
+        --card: #ffffff;
+        --ink: #1a1a1a;
+        --muted: #5b6b60;
+        --red: #b91c1c;
+        --gold: #f59e0b;
+        --gold-soft: #fef3c7;
+        --line: #d9e2db;
+        --btn: #eef4ef;
+        --btn-border: #b9cdbd;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --felt: #0b2e1a;
+          --felt-deep: #061f11;
+          --card: #1c2a20;
+          --ink: #f2f5f2;
+          --muted: #a7b8ab;
+          --red: #f87171;
+          --gold-soft: #3a2f10;
+          --line: #33473a;
+          --btn: #24352a;
+          --btn-border: #3d5a46;
+        }
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: radial-gradient(120% 90% at 50% 0%, var(--felt) 0%, var(--felt-deep) 100%);
+        color: var(--ink);
+        min-height: 100vh;
+        -webkit-tap-highlight-color: transparent;
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 18px 14px 28px;
+      }
+      h1 {
+        text-align: center;
+        color: #ffffff;
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1.15;
+        margin: 2px 0 4px;
+        letter-spacing: .01em;
+      }
+      .rule {
+        text-align: center;
+        color: #e8f3ea;
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin: 2px 0 14px;
+        letter-spacing: .01em;
+      }
+      .rule .suits { letter-spacing: .35em; margin-right: .35em; }
+      .rule .red { color: #fca5a5; }
+
+      #winner {
+        display: none;
+        background: var(--gold-soft);
+        border: 3px solid var(--gold);
+        color: var(--ink);
+        border-radius: 16px;
+        text-align: center;
+        padding: 16px 12px;
+        margin-bottom: 14px;
+      }
+      #winner.show { display: block; }
+      #winner .trophy { font-size: 2rem; line-height: 1; }
+      #winnerText { font-size: 1.6rem; font-weight: 800; margin-top: 4px; overflow-wrap: anywhere; }
+      #winnerSub { color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+      .teams {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .team {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 14px 12px 16px;
+        text-align: center;
+        box-shadow: 0 6px 18px rgba(0,0,0,.28);
+      }
+      .team.won { outline: 4px solid var(--gold); }
+      .suit { font-size: 1.5rem; line-height: 1; }
+      .suit.red { color: var(--red); }
+      .name {
+        width: 100%;
+        border: none;
+        border-bottom: 2px dashed var(--line);
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 1.15rem;
+        font-weight: 700;
+        text-align: center;
+        padding: 6px 2px;
+        margin-top: 2px;
+        border-radius: 0;
+      }
+      .name:focus { outline: none; border-bottom-color: var(--gold); }
+      .score {
+        font-size: 4.6rem;
+        font-weight: 800;
+        line-height: 1.05;
+        margin: 6px 0 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .games-won { color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+      .games-won b { color: var(--ink); font-size: 1.1rem; }
+      .points { display: grid; gap: 10px; }
+      .points button {
+        font: inherit;
+        font-size: 1.7rem;
+        font-weight: 800;
+        padding: 14px 0;
+        min-height: 62px;
+        border-radius: 14px;
+        border: 2px solid var(--btn-border);
+        background: var(--btn);
+        color: var(--ink);
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .points button:active { transform: scale(.97); }
+      .points button:disabled { opacity: .35; cursor: default; transform: none; }
+      .points button.four { border-color: var(--gold); }
+
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .controls button {
+        font: inherit;
+        font-size: 1.15rem;
+        font-weight: 700;
+        padding: 15px 8px;
+        min-height: 58px;
+        border-radius: 14px;
+        border: none;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .controls button:active { transform: scale(.98); }
+      #newGame { background: var(--gold); color: #1a1a1a; }
+      #undo { background: rgba(255,255,255,.16); color: #fff; border: 2px solid rgba(255,255,255,.45); }
+      #undo:disabled { opacity: .35; cursor: default; transform: none; }
+
+      .history-wrap {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 14px 16px;
+        margin-top: 14px;
+        box-shadow: 0 6px 18px rgba(0,0,0,.28);
+      }
+      .history-wrap h2 { font-size: 1.05rem; margin: 0 0 8px; }
+      #history { list-style: none; margin: 0; padding: 0; }
+      #history li {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+        font-size: 1.02rem;
+      }
+      #history li:first-child { border-top: none; }
+      #history .who { overflow-wrap: anywhere; }
+      #history .tally { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      #emptyHistory { color: var(--muted); margin: 0; }
+
+      #resetGames {
+        display: block;
+        margin: 18px auto 0;
+        font: inherit;
+        font-weight: 600;
+        background: none;
+        border: none;
+        color: #cfe3d4;
+        text-decoration: underline;
+        padding: 12px 16px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      #resetGames.armed { color: #fca5a5; font-weight: 800; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Eucher Counter</h1>
+      <p class="rule"><span class="suits">♠<span class="red">♥</span>♣<span class="red">♦</span></span>First to 10 wins</p>
+
+      <div id="winner" role="status">
+        <div class="trophy" aria-hidden="true">🏆</div>
+        <div id="winnerText"></div>
+        <div id="winnerSub"></div>
+      </div>
+
+      <div class="teams">
+        <section class="team" id="team0">
+          <div class="suit" aria-hidden="true">♠</div>
+          <input class="name" id="name0" type="text" maxlength="24" autocomplete="off" aria-label="Team 1 name" />
+          <div class="score" id="score0">0</div>
+          <div class="games-won">Games won: <b id="won0">0</b></div>
+          <div class="points">
+            <button type="button" data-team="0" data-points="1" aria-label="Add 1 point to team 1">+1</button>
+            <button type="button" data-team="0" data-points="2" aria-label="Add 2 points to team 1">+2</button>
+            <button type="button" class="four" data-team="0" data-points="4" aria-label="Add 4 points to team 1">+4</button>
+          </div>
+        </section>
+
+        <section class="team" id="team1">
+          <div class="suit red" aria-hidden="true">♥</div>
+          <input class="name" id="name1" type="text" maxlength="24" autocomplete="off" aria-label="Team 2 name" />
+          <div class="score" id="score1">0</div>
+          <div class="games-won">Games won: <b id="won1">0</b></div>
+          <div class="points">
+            <button type="button" data-team="1" data-points="1" aria-label="Add 1 point to team 2">+1</button>
+            <button type="button" data-team="1" data-points="2" aria-label="Add 2 points to team 2">+2</button>
+            <button type="button" class="four" data-team="1" data-points="4" aria-label="Add 4 points to team 2">+4</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="undo">↩ Undo last</button>
+        <button type="button" id="newGame">New game</button>
+      </div>
+
+      <section class="history-wrap">
+        <h2>Hands</h2>
+        <p id="emptyHistory">No hands yet — tap +1, +2 or +4 for the team that took the hand.</p>
+        <ul id="history"></ul>
+      </section>
+
+      <button type="button" id="resetGames">Reset games won</button>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+        var KEY = "euchreScore.v1";
+        var TARGET = 10;
+
+        function freshState() {
+          return {
+            names: ["Team 1", "Team 2"],
+            scores: [0, 0],
+            gamesWon: [0, 0],
+            history: [],
+            gameOver: false,
+            winners: []
+          };
+        }
+
+        function isCount(n) { return typeof n === "number" && isFinite(n) && n >= 0 && Math.floor(n) === n; }
+
+        function validState(s) {
+          if (!s || typeof s !== "object") return false;
+          if (!Array.isArray(s.names) || s.names.length !== 2) return false;
+          if (typeof s.names[0] !== "string" || typeof s.names[1] !== "string") return false;
+          if (!Array.isArray(s.scores) || s.scores.length !== 2 || !isCount(s.scores[0]) || !isCount(s.scores[1])) return false;
+          if (!Array.isArray(s.gamesWon) || s.gamesWon.length !== 2 || !isCount(s.gamesWon[0]) || !isCount(s.gamesWon[1])) return false;
+          if (!Array.isArray(s.history)) return false;
+          for (var i = 0; i < s.history.length; i++) {
+            var h = s.history[i];
+            if (!h || typeof h !== "object") return false;
+            if (h.team !== 0 && h.team !== 1) return false;
+            if ([1, 2, 4].indexOf(h.points) === -1) return false;
+            if (!Array.isArray(h.scores) || h.scores.length !== 2 || !isCount(h.scores[0]) || !isCount(h.scores[1])) return false;
+            if (!Array.isArray(h.awarded)) return false;
+            for (var j = 0; j < h.awarded.length; j++) {
+              if (h.awarded[j] !== 0 && h.awarded[j] !== 1) return false;
+            }
+          }
+          if (typeof s.gameOver !== "boolean") return false;
+          if (!Array.isArray(s.winners)) return false;
+          for (var k = 0; k < s.winners.length; k++) {
+            if (s.winners[k] !== 0 && s.winners[k] !== 1) return false;
+          }
+          if (s.gameOver && s.winners.length === 0) return false;
+          return true;
+        }
+
+        function load() {
+          try {
+            var raw = localStorage.getItem(KEY);
+            if (!raw) return freshState();
+            var parsed = JSON.parse(raw);
+            return validState(parsed) ? parsed : freshState();
+          } catch (e) {
+            return freshState();
+          }
+        }
+
+        var state = load();
+
+        function save() {
+          try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+        }
+
+        var els = {
+          names: [document.getElementById("name0"), document.getElementById("name1")],
+          scores: [document.getElementById("score0"), document.getElementById("score1")],
+          won: [document.getElementById("won0"), document.getElementById("won1")],
+          teams: [document.getElementById("team0"), document.getElementById("team1")],
+          winner: document.getElementById("winner"),
+          winnerText: document.getElementById("winnerText"),
+          winnerSub: document.getElementById("winnerSub"),
+          history: document.getElementById("history"),
+          emptyHistory: document.getElementById("emptyHistory"),
+          undo: document.getElementById("undo"),
+          newGame: document.getElementById("newGame"),
+          resetGames: document.getElementById("resetGames"),
+          pointButtons: Array.prototype.slice.call(document.querySelectorAll(".points button"))
+        };
+
+        function displayName(i) {
+          var n = (state.names[i] || "").trim();
+          return n || ("Team " + (i + 1));
+        }
+
+        function render() {
+          for (var i = 0; i < 2; i++) {
+            if (document.activeElement !== els.names[i]) els.names[i].value = state.names[i];
+            els.scores[i].textContent = state.scores[i];
+            els.won[i].textContent = state.gamesWon[i];
+            els.teams[i].classList.toggle("won", state.gameOver && state.winners.indexOf(i) !== -1);
+          }
+          els.pointButtons.forEach(function (b) { b.disabled = state.gameOver; });
+          els.undo.disabled = state.history.length === 0;
+
+          if (state.gameOver) {
+            var names = state.winners.map(displayName).join(" & ");
+            els.winnerText.textContent = names + (state.winners.length > 1 ? " share the win!" : " wins!");
+            els.winnerSub.textContent = "Final score " + state.scores[0] + " – " + state.scores[1];
+            els.winner.classList.add("show");
+          } else {
+            els.winner.classList.remove("show");
+          }
+
+          els.history.innerHTML = "";
+          els.emptyHistory.style.display = state.history.length ? "none" : "block";
+          state.history.forEach(function (h, idx) {
+            var li = document.createElement("li");
+            var who = document.createElement("span");
+            who.className = "who";
+            who.textContent = "Hand " + (idx + 1) + " — " + displayName(h.team) + " +" + h.points;
+            var tally = document.createElement("span");
+            tally.className = "tally";
+            tally.textContent = h.scores[0] + " – " + h.scores[1];
+            li.appendChild(who);
+            li.appendChild(tally);
+            els.history.appendChild(li);
+          });
+        }
+
+        function addPoints(team, points) {
+          if (state.gameOver) return;
+          state.scores[team] += points;
+          var awarded = [];
+          if (state.scores[0] >= TARGET || state.scores[1] >= TARGET) {
+            if (state.scores[0] === state.scores[1]) awarded = [0, 1];
+            else awarded = [state.scores[0] > state.scores[1] ? 0 : 1];
+            awarded.forEach(function (w) { state.gamesWon[w] += 1; });
+            state.gameOver = true;
+            state.winners = awarded.slice();
+          }
+          state.history.push({
+            team: team,
+            points: points,
+            scores: [state.scores[0], state.scores[1]],
+            awarded: awarded
+          });
+          save();
+          render();
+        }
+
+        els.pointButtons.forEach(function (b) {
+          b.addEventListener("click", function () {
+            addPoints(Number(b.getAttribute("data-team")), Number(b.getAttribute("data-points")));
+          });
+        });
+
+        els.undo.addEventListener("click", function () {
+          var last = state.history.pop();
+          if (!last) return;
+          state.scores[last.team] -= last.points;
+          last.awarded.forEach(function (w) {
+            state.gamesWon[w] = Math.max(0, state.gamesWon[w] - 1);
+          });
+          if (last.awarded.length) {
+            state.gameOver = false;
+            state.winners = [];
+          }
+          save();
+          render();
+        });
+
+        els.newGame.addEventListener("click", function () {
+          state.scores = [0, 0];
+          state.history = [];
+          state.gameOver = false;
+          state.winners = [];
+          save();
+          render();
+        });
+
+        var resetArmed = false;
+        var resetTimer = null;
+        els.resetGames.addEventListener("click", function () {
+          if (!resetArmed) {
+            resetArmed = true;
+            els.resetGames.textContent = "Tap again to reset games won to 0";
+            els.resetGames.classList.add("armed");
+            resetTimer = setTimeout(function () {
+              resetArmed = false;
+              els.resetGames.textContent = "Reset games won";
+              els.resetGames.classList.remove("armed");
+            }, 4000);
+            return;
+          }
+          clearTimeout(resetTimer);
+          resetArmed = false;
+          state.gamesWon = [0, 0];
+          els.resetGames.textContent = "Reset games won";
+          els.resetGames.classList.remove("armed");
+          save();
+          render();
+        });
+
+        els.names.forEach(function (input, i) {
+          input.addEventListener("input", function () {
+            state.names[i] = input.value;
+            save();
+            render();
+          });
+          input.addEventListener("blur", function () {
+            if (!input.value.trim()) state.names[i] = "Team " + (i + 1);
+            else state.names[i] = input.value.trim();
+            save();
+            render();
+          });
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
